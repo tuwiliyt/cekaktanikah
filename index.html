@@ -1,0 +1,376 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cek Data Nikah</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>💍</text></svg>">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.23/jspdf.plugin.autotable.min.js"></script>
+  <style>
+    :root {
+      --body-bg: #f4f7f9;
+      --container-bg: #ffffff;
+      --text-color: #333;
+      --header-color: #1a253c;
+      --border-color: #ddd;
+      --table-header-bg: #f2f2f2;
+      --highlight-bg: #e7f3ff;
+      --info-bg: #f8f9fa;
+      --info-border: #e9ecef;
+      --button-bg: #007bff;
+      --button-text: #ffffff;
+      --button-hover-bg: #0056b3;
+      --toggle-border: #ccc;
+      --secondary-button-bg: #6c757d;
+      --secondary-button-hover-bg: #5a6268;
+    }
+
+    body.dark-mode {
+      --body-bg: #121212;
+      --container-bg: #1e1e1e;
+      --text-color: #e0e0e0;
+      --header-color: #ffffff;
+      --border-color: #444;
+      --table-header-bg: #2c2c2c;
+      --highlight-bg: #003366;
+      --info-bg: #2a2a2a;
+      --info-border: #444;
+      --button-bg: #0056b3;
+      --button-text: #ffffff;
+      --button-hover-bg: #007bff;
+      --toggle-border: #555;
+      --secondary-button-bg: #5a6268;
+      --secondary-button-hover-bg: #6c757d;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--body-bg);
+      color: var(--text-color);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      margin: 0;
+      padding: 20px;
+      box-sizing: border-box;
+      transition: background-color 0.3s, color 0.3s;
+    }
+    .container {
+      width: 100%;
+      max-width: 700px;
+      background: var(--container-bg);
+      padding: 2em;
+      border-radius: 8px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+      transition: background-color 0.3s;
+    }
+    .header-controls {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1.5em;
+    }
+    h2 {
+      color: var(--header-color);
+      text-align: center;
+      margin: 0;
+    }
+    #theme-toggle {
+        background: none;
+        border: 1px solid var(--toggle-border);
+        color: var(--text-color);
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        cursor: pointer;
+        font-size: 1.2rem;
+        line-height: 1;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        transition: transform 0.3s ease;
+    }
+    #theme-toggle:hover {
+        transform: scale(1.1);
+    }
+    .input-group {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 1.5em;
+    }
+    input[type="text"] {
+      flex-grow: 1;
+      padding: 10px 15px;
+      border: 1px solid var(--border-color);
+      border-radius: 4px;
+      font-size: 16px;
+      background-color: var(--container-bg);
+      color: var(--text-color);
+    }
+    button {
+      padding: 10px 20px;
+      background-color: var(--button-bg);
+      color: var(--button-text);
+      border: none;
+      border-radius: 4px;
+      font-size: 16px;
+      cursor: pointer;
+      transition: background-color 0.2s;
+    }
+    button:hover {
+      background-color: var(--button-hover-bg);
+    }
+    #hasil {
+      margin-top: 1em;
+      min-height: 50px;
+    }
+    .result-footer {
+        margin-top: 1.5em;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+    #check-date {
+        font-size: 0.85em;
+        opacity: 0.8;
+    }
+    #download-btn {
+        background-color: var(--secondary-button-bg);
+    }
+    #download-btn:hover {
+        background-color: var(--secondary-button-hover-bg);
+    }
+    .table-wrapper {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        border: 1px solid var(--border-color);
+        border-radius: 4px;
+    }
+    .hasil-table {
+        width: 100%;
+        border-collapse: collapse;
+        animation: fadeIn 0.5s ease-in-out;
+    }
+    .hasil-table th, .hasil-table td {
+        padding: 12px 15px;
+        border-bottom: 1px solid var(--border-color);
+        text-align: left;
+        white-space: nowrap;
+    }
+    .hasil-table tr:last-child th,
+    .hasil-table tr:last-child td {
+        border-bottom: none;
+    }
+    .hasil-table th {
+        background-color: var(--table-header-bg);
+        width: 35%;
+        font-weight: 600;
+    }
+    .highlight-row {
+        background-color: var(--highlight-bg);
+    }
+    .highlight-row td {
+        font-weight: 600;
+    }
+    .error, .loading, .info {
+        text-align: center;
+        padding: 1em;
+        border-radius: 4px;
+        animation: fadeIn 0.5s ease-in-out;
+    }
+    .error {
+        color: #D8000C;
+        background-color: #FFD2D2;
+    }
+    .loading, .info {
+        color: var(--text-color);
+        background-color: var(--info-bg);
+        border: 1px solid var(--info-border);
+    }
+    @keyframes fadeIn {
+        from { opacity: 0; }
+        to { opacity: 1; }
+    }
+
+    @media (max-width: 600px) {
+        body {
+            padding: 10px;
+        }
+        .container {
+            padding: 1em;
+        }
+        .input-group {
+            flex-direction: column;
+        }
+        h2 {
+            font-size: 1.5em;
+        }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header-controls">
+        <h2>Cek Data Akta Nikah</h2>
+        <button id="theme-toggle" title="Ganti mode"></button>
+    </div>
+    <div class="input-group">
+      <input type="text" id="entry" placeholder="Masukkan nomor akta nikah..." onkeyup="if(event.keyCode===13) cekData();">
+      <button onclick="cekData()">Cari</button>
+    </div>
+    <div id="hasil"></div>
+    <div class="result-footer" id="result-footer"></div>
+  </div>
+
+  <script>
+    const themeToggle = document.getElementById('theme-toggle');
+    const body = document.body;
+    const { jsPDF } = window.jspdf;
+    let lastSuccessfulData = null;
+
+    function applyTheme(theme) {
+        if (theme === 'dark') {
+            body.classList.add('dark-mode');
+            themeToggle.textContent = '☀️';
+        } else {
+            body.classList.remove('dark-mode');
+            themeToggle.textContent = '🌙';
+        }
+    }
+
+    themeToggle.addEventListener('click', () => {
+        const newTheme = body.classList.contains('dark-mode') ? 'light' : 'dark';
+        localStorage.setItem('theme', newTheme);
+        applyTheme(newTheme);
+    });
+
+    document.addEventListener('DOMContentLoaded', () => {
+        const savedTheme = localStorage.getItem('theme') || 'light';
+        applyTheme(savedTheme);
+        document.getElementById('hasil').innerHTML = '<p class="info">Hasil akan ditampilkan di sini.</p>';
+    });
+
+    function formatKey(key) {
+        return key
+            .split('_')
+            .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+            .join(' ');
+    }
+
+    function downloadPDF() {
+        if (!lastSuccessfulData || !lastSuccessfulData.data) {
+            alert("Tidak ada data untuk diunduh. Silakan lakukan pencarian terlebih dahulu.");
+            return;
+        }
+
+        const doc = new jsPDF('p', 'mm', 'a4');
+        
+        const tableData = lastSuccessfulData.data;
+        const noAkta = tableData.no_akta || "data";
+        const checkDate = `Diperiksa pada: ${new Date().toLocaleString('id-ID', { dateStyle: 'full', timeStyle: 'long' })}`;
+        const margin = 15;
+        const pdfWidth = doc.internal.pageSize.getWidth();
+
+        // --- PDF Header ---
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(18);
+        doc.text("💍 Laporan Data Nikah", margin, 20);
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(11);
+        doc.text(`Nomor Akta: ${noAkta}`, margin, 30);
+        doc.line(margin, 35, pdfWidth - margin, 35);
+
+        // --- PDF Table ---
+        const tableColumn = ["Detail", "Data"];
+        const tableRows = [];
+        for (const [key, value] of Object.entries(tableData)) {
+            tableRows.push([formatKey(key), value === null || value === '' ? '-' : String(value)]);
+        }
+
+        doc.autoTable({
+            head: [tableColumn],
+            body: tableRows,
+            startY: 42,
+            theme: 'grid',
+            styles: { font: 'helvetica', fontSize: 10, cellPadding: 2.5 },
+            headStyles: { fillColor: [44, 62, 80], textColor: 255, fontStyle: 'bold' },
+            didDrawCell: (data) => {
+                if (data.section === 'body' && (data.row.raw[0] === 'Nama Suami' || data.row.raw[0] === 'Nama Istri')) {
+                    doc.setFillColor(225, 239, 255);
+                }
+            },
+            columnStyles: {
+                0: { fontStyle: 'bold' }
+            }
+        });
+
+        // --- PDF Footer ---
+        const pdfHeight = doc.internal.pageSize.getHeight();
+        const footerY = pdfHeight - 15;
+        doc.line(margin, footerY, pdfWidth - margin, footerY);
+        doc.setFontSize(9);
+        doc.setTextColor(150);
+        doc.text(checkDate, margin, footerY + 8);
+        doc.text(`Halaman 1 dari 1`, pdfWidth - margin, footerY + 8, { align: 'right' });
+
+        doc.save(`Laporan-Nikah-${noAkta}.pdf`);
+    }
+
+    async function cekData() {
+      const entry = document.getElementById("entry").value;
+      const hasilContainer = document.getElementById("hasil");
+      const footerContainer = document.getElementById("result-footer");
+
+      if (!entry) {
+        hasilContainer.innerHTML = '<div class="error">Nomor akta tidak boleh kosong.</div>';
+        footerContainer.innerHTML = '';
+        lastSuccessfulData = null;
+        return;
+      }
+
+      hasilContainer.innerHTML = '<div class="loading">Mencari data...</div>';
+      footerContainer.innerHTML = '';
+      lastSuccessfulData = null;
+
+      try {
+        const res = await fetch(`/cek?entry=${encodeURIComponent(entry)}`);
+        const data = await res.json();
+
+        if (data.status === 'success' && data.data) {
+          lastSuccessfulData = data;
+          let tableHtml = '<div class="table-wrapper"><table class="hasil-table">';
+          for (const [key, value] of Object.entries(data.data)) {
+            const isHighlight = key === 'nama_suami' || key === 'nama_istri';
+            const rowClass = isHighlight ? ' class="highlight-row"' : '';
+            const displayValue = value === null || value === '' ? '-' : value;
+            tableHtml += `<tr${rowClass}><th>${formatKey(key)}</th><td>${displayValue}</td></tr>`;
+          }
+          tableHtml += '</table></div>';
+          hasilContainer.innerHTML = tableHtml;
+
+          const now = new Date();
+          const checkDateStr = `Diperiksa pada: ${now.toLocaleString('id-ID', { dateStyle: 'full', timeStyle: 'long' })}`;
+          footerContainer.innerHTML = `
+            <span id="check-date">${checkDateStr}</span>
+            <button id="download-btn" onclick="downloadPDF()">Unduh PDF</button>
+          `;
+
+        } else {
+          const message = data.message || 'Data tidak ditemukan atau terjadi kesalahan.';
+          hasilContainer.innerHTML = `<div class="error">${message}</div>`;
+          footerContainer.innerHTML = '';
+        }
+      } catch (err) {
+        hasilContainer.innerHTML = '<div class="error">Gagal terhubung ke server. Silakan coba lagi.</div>';
+        footerContainer.innerHTML = '';
+        console.error("Terjadi error:", err);
+      }
+    }
+  </script>
+</body>
+</html>

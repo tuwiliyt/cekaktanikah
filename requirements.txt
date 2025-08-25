@@ -1,0 +1,2 @@
+# File ini sengaja kosong karena server.py tidak memiliki dependensi eksternal.
+# Render akan menggunakannya untuk mengenali ini sebagai proyek Python.
